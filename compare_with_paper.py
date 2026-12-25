@@ -143,9 +143,8 @@ def compare_binding_properties():
         for level in (0, 2, 4):
             r = f6b[(f6b.D == D) & (f6b.abs_s == level)].iloc[0]
             add(f"Fig6b[D={D}]", f"cue vs target |s|={level}", P.FIG6B["cue"][level], r.cue_vs_target, r.cue_se)
-            if level > 0:       # at |s| = 0 the repository keeps sign(s) = 0 (the paper broke ties at random)
-                add(f"Fig6b[D={D}]", f"sign(s) vs target |s|={level}", P.FIG6B["sign_s"][level],
-                    r.sign_s_vs_target, r.sign_s_se)
+            add(f"Fig6b[D={D}]", f"sign(s) vs target |s|={level}", P.FIG6B["sign_s"][level],
+                r.sign_s_vs_target, r.sign_s_se)
 
     # Fig. 6c: cue quality against its closed form
     for _, r in pd.read_csv(f"{R}/fig6c_cue_quality.csv").iterrows():

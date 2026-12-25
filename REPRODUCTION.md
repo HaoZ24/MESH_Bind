@@ -50,7 +50,7 @@ difference is 0.004 and the largest is 0.021.
 | 3a | 27 | - | - | not comparable: the repository uses a different measure on purpose, see below |
 | 4 | 12 | 0.007 | 0.029 | matches (mean activation fraction 1/2) |
 | 5 | 18 | 11 (N_H) | 30 (N_H) | matches with a 0.995 threshold, see below |
-| 6a, 6b | 14 | 0.003 | 0.009 | match with D = 5; one point of 6b is defined differently, see below |
+| 6a, 6b | 15 | 0.003 | 0.009 | match with D = 5, see below |
 | 7a-d | 46 | 0.005 | 0.019 | match |
 | 8 (exact match) | 96 | 0.019 | 0.113 | match on average; 10 cells differ by more than 0.05 |
 | 9a, 9c | 42 | 0.013 | 0.089 | match except 3 points taken from the Fig. 8 run |
@@ -99,10 +99,9 @@ between even and odd S (column `opposite_sign`): for odd S every mismatch is a p
 opposite signs; for even S almost all of it is a zero on one side against +-1 on the other
 (opposite signs: exactly 0 at S=2, 0.01-0.02 at S=4, 0.04-0.06 at S=10).
 
-**Fig. 6b, sign(0).** Same rule as in Fig. 3a: sign(s) = 0 where s = 0. The target is +-1, so
-at |s| = 0 the agreement of sign(s) with the target is 0 by definition (the paper shows 0.5
-there, the value produced by random tie-breaking). The figure draws sign(s) for |s| >= 2 only.
-The values at |s| = 2 and 4, and the cue curve, match the paper.
+**Fig. 6b, sign(0).** Kept as in the paper: zeros of s are set to +-1 at random before sign(s)
+is compared with the target, so the agreement at |s| = 0 is at chance (0.5). This differs from
+Fig. 3a, where a zero is a value of its own.
 
 **Fig. 5, definition of N_H\*.** The paper does not state the criterion. Here a configuration
 is a fixed point if one step of the dynamics returns it, and N_H\* is the smallest N_H (grid of

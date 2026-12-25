@@ -149,10 +149,10 @@ number can be regenerated on its own.
 - **Scoring.** *Exact match*: all non-cued variables correct. *Per-variable accuracy*:
   fraction of non-cued variables correct.
 - **No-cue baseline (`|C| = 0`).** The binding layer is set to `sign(s)` and read out once.
-- **Zeros of a superposition.** For even `S` some neurons have `s_j = 0`. Wherever signs are
-  compared (Figs. 3a, 6b), `sign(0) = 0` is a value of its own: two zeros count as equal and
-  a zero never agrees with `+-1`. Zeros are set to `+-1` at random only where the dynamics
-  need a binary state (the no-cue baseline).
+- **Zeros of a superposition.** For even `S` some neurons have `s_j = 0`. In Fig. 3a,
+  `sign(0) = 0` is a value of its own: two zeros count as equal. In Fig. 6b zeros are set to
+  `+-1` at random, as in the paper, and likewise where the dynamics need a binary state (the
+  no-cue baseline).
 - **Permutations (Fig. 3a).** Only non-trivial re-assignments of features are used: the
   permuted set of objects must differ from the original set.
 - **Fixed point (Fig. 5).** A configuration is a fixed point if one read-out and binding step

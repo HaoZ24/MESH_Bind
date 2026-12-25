@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import RESULTS, mm, over_models, random_states, seed_for
+from common import RESULTS, mm, over_models, random_states, seed_for, sign_with_random_ties
 
 N_H = 1000      # binding-layer size used for Figs. 3 and 6
 
@@ -188,14 +188,15 @@ def superposition_levels(n_models, n_sets, K=3):
         def agreement(W_HL):
             """Per |s| level: agreement of the cue, then of sign(s), with the target (NaN if level absent).
 
-            sign(0) = 0 is kept as a value of its own, as in Fig. 3a. The target is +-1, so at
-            |s| = 0 the agreement of sign(s) is 0 by definition: the superposition says nothing there.
+            As in the paper, zeros of s are set to +1 or -1 at random before the comparison, so
+            at |s| = 0 the agreement of sign(s) is at chance (0.5): the superposition says nothing there.
             """
             states = random_states(S, K, D)
             s, hiddens = mm.superpose(states, W_HL, D)
             target = hiddens[0]                                      # bound pattern of the target object
             cue = mm.make_cue_signal([0], states[0], W_HL, D)        # projection of its first variable alone
-            sign_s = np.sign(s)                                      # what the superposition alone suggests (0 where s = 0)
+            sign_s = sign_with_random_ties(s)                        # what the superposition alone suggests;
+                                                                     #   zeros are set to +-1 at random, as in the paper
             out = []
             for signal in (cue, sign_s):                             # output order: cue x levels, then sign(s) x levels
                 for level in levels:

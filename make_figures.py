@@ -233,10 +233,8 @@ def fig6(D=5):
     # (b) how well the cue and the superposition each predict the target, by |s|
     ax = axs[1]
     ax.errorbar(b.abs_s, b.cue_vs_target, b.cue_se, marker="o", color="C1", label="sign(cue) vs target")
-    # sign(s) is defined only where s != 0; at |s| = 0 the superposition gives no sign at all
-    nz = b[b.abs_s > 0]
-    ax.errorbar(nz.abs_s, nz.sign_s_vs_target, nz.sign_s_se, marker="s", color="C0", label="sign($s$) vs target")
-    ax.text(0.08, 0.53, "at $|s_j|$ = 0: sign($s$) = 0,\nno information", fontsize=6.5, color="C0", va="bottom")
+    # at |s| = 0 the sign of s is drawn at random (as in the paper), hence agreement 0.5 there
+    ax.errorbar(b.abs_s, b.sign_s_vs_target, b.sign_s_se, marker="s", color="C0", label="sign($s$) vs target")
     ax.axhline(0.5, color="0.7", ls="--", lw=0.8)               # chance level
     ax.set_xticks([0, 2, 4])
     ax.set_xlabel("$|s_j|$")
