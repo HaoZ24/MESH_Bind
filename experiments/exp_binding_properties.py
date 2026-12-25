@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import RESULTS, mm, over_models, random_states, seed_for, sign_with_random_ties
+from common import RESULTS, mm, over_models, random_states, seed_for
 
 N_H = 1000      # binding-layer size used for Figs. 3 and 6
 
@@ -85,33 +85,35 @@ def table_row(names, stats, **key):
 # ---------------------------------------------------------------------------------- Fig. 3
 
 def permutation_mismatch(n_models, n_sets, D=10):
-    """Fig. 3a. Every variable gets an independent, uniformly random permutation across the S objects.
+    """Fig. 3a. Re-assign the features of S objects and compare the two superpositions.
 
-    mismatch               fraction of neurons with sign(s) != sign(s_permuted), where
-                           sign(0) = 0 is a value of its own: two zeros count as equal.
-    opposite_sign          the part of mismatch where the signs are opposite (+1 against -1);
-                           the rest is a zero on one side and +-1 on the other.
-    The next two columns are kept only to compare with the figure in the paper, which set
-    zeros to +-1 at random before comparing:
-    mismatch_random_ties   the paper's measure
-    ties_only_control      the paper's measure applied to the *same* superposition twice,
-                           i.e. the part of it that is produced by the random ties alone
+    Every variable gets an independent random permutation across the S objects. Trivial
+    re-assignments are excluded: the objects and the permutations are redrawn until the
+    permuted set of objects differs from the original set (a permutation that only
+    re-orders the objects, or swaps equal values, changes nothing and is not a test).
+
+    mismatch        fraction of neurons with sign(s) != sign(s_permuted), where sign(0) = 0
+                    is a value of its own: two zeros count as equal.
+    opposite_sign   the part of mismatch where the signs are opposite (+1 against -1);
+                    the rest is a zero on one side and +-1 on the other.
     """
-    names = ["mismatch", "opposite_sign", "mismatch_random_ties", "ties_only_control"]
+    names = ["mismatch", "opposite_sign"]
     rows = []
     for K in (2, 3, 4, 5):
         for S in range(2, 11):
             def measure(W_HL):
-                """The four mismatch measures for one random object set on the model W_HL."""
-                states = np.array(random_states(S, K, D))                    # (S, K) feature indices
-                # shuffle each column separately: the same features, re-assigned to objects
-                permuted = np.column_stack([states[np.random.permutation(S), k] for k in range(K)])
+                """The two mismatch measures for one random object set on the model W_HL."""
+                while True:
+                    states = np.array(random_states(S, K, D))                # (S, K) feature indices
+                    # shuffle each column separately: the same features, re-assigned to objects
+                    permuted = np.column_stack([states[np.random.permutation(S), k] for k in range(K)])
+                    # accept only if the set of objects really changed (compare as sorted lists of tuples)
+                    if sorted(map(tuple, states)) != sorted(map(tuple, permuted)):
+                        break
                 s, _ = mm.superpose(states.tolist(), W_HL, D)                # original superposition
                 s_perm, _ = mm.superpose(permuted.tolist(), W_HL, D)         # after re-assignment
-                return [np.mean(np.sign(s) != np.sign(s_perm)),                              # mismatch
-                        np.mean(np.sign(s) * np.sign(s_perm) == -1),                         # opposite_sign
-                        np.mean(sign_with_random_ties(s) != sign_with_random_ties(s_perm)),  # mismatch_random_ties
-                        np.mean(sign_with_random_ties(s) != sign_with_random_ties(s))]       # ties_only_control
+                return [np.mean(np.sign(s) != np.sign(s_perm)),              # mismatch
+                        np.mean(np.sign(s) * np.sign(s_perm) == -1)]         # opposite_sign
 
             np.random.seed(seed_for("fig3a", K, S))
             stats = over_models(measure, lambda: random_weights(K, D), n_models, n_sets)
@@ -184,12 +186,16 @@ def superposition_levels(n_models, n_sets, K=3):
         S, levels = 4, (0, 2, 4)
 
         def agreement(W_HL):
-            """Per |s| level: agreement of the cue, then of sign(s), with the target (NaN if level absent)."""
+            """Per |s| level: agreement of the cue, then of sign(s), with the target (NaN if level absent).
+
+            sign(0) = 0 is kept as a value of its own, as in Fig. 3a. The target is +-1, so at
+            |s| = 0 the agreement of sign(s) is 0 by definition: the superposition says nothing there.
+            """
             states = random_states(S, K, D)
             s, hiddens = mm.superpose(states, W_HL, D)
             target = hiddens[0]                                      # bound pattern of the target object
             cue = mm.make_cue_signal([0], states[0], W_HL, D)        # projection of its first variable alone
-            sign_s = sign_with_random_ties(s)                        # what the superposition alone suggests
+            sign_s = np.sign(s)                                      # what the superposition alone suggests (0 where s = 0)
             out = []
             for signal in (cue, sign_s):                             # output order: cue x levels, then sign(s) x levels
                 for level in levels:

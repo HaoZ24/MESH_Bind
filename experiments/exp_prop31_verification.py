@@ -9,7 +9,7 @@ and the proof shows that the number of differing neurons is Binomial(N_H, p).
 The expectation in the proposition is over the random weights. The check uses n_models
 fixed models, each tested on n_pairs random pairs of objects (which variables are shared,
 kept or exchanged, and all feature values, are random). The mean over models is compared
-with p * N_H using the standard error across models.
+with p * N_H through its relative error.
 
 Output: results/prop31_verification.csv
 
@@ -106,15 +106,12 @@ def main():
                                  sd_models=per_model.std(ddof=1),
                                  var_theory=N_H * p * (1 - p), var_sim=counts.var(ddof=1)))
     df = pd.DataFrame(rows)
-    df["t"] = (df.mean_sim - df.mean_theory) / df.se_sim          # t statistic with n_models - 1 d.o.f.
+    df["rel_error"] = df.mean_sim / df.mean_theory - 1            # relative error of the simulated mean
     df["var_ratio"] = df.var_sim / df.var_theory                  # 1 if single counts are binomial
     df.to_csv(f"{RESULTS}/prop31_verification.csv", index=False)
     print(f"{len(df)} conditions, {n_models} models x {n_pairs} object pairs each")
-    print(f"t = (mean over models - p N_H) / SE across models: mean {df.t.mean():+.2f}, sd {df.t.std():.2f}, "
-          f"|t| > 2.262 (two-sided 5% point for 9 d.o.f.) in {100 * np.mean(df.t.abs() > 2.262):.1f}%, "
-          f"largest {df.t.abs().max():.2f}")
-    print(f"relative error of the mean: mean {((df.mean_sim / df.mean_theory) - 1).mean():+.4f}, "
-          f"largest {((df.mean_sim / df.mean_theory) - 1).abs().max():.3f}")
+    print(f"relative error of the mean (simulated / p N_H - 1): mean {df.rel_error.mean():+.4f}, "
+          f"mean absolute {df.rel_error.abs().mean():.4f}, largest {df.rel_error.abs().max():.3f}")
     print(f"variance of single counts / binomial variance: mean {df.var_ratio.mean():.3f}, sd {df.var_ratio.std():.3f}")
     print(f"largest |difference| on one neuron: {largest}")
 

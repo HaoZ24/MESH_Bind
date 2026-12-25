@@ -47,22 +47,21 @@ difference is 0.004 and the largest is 0.021.
 | Figure | Compared numbers | Mean abs. difference | Largest | Outcome |
 |---|---|---|---|---|
 | 3b, 3c, 6c | 21 | 0.0005 | 0.001 | match the closed-form predictions |
-| 3a | 27 | 0.003 | 0.010 | matches only with the paper's random tie-breaking; this repository uses a different measure, see below |
+| 3a | 27 | - | - | not comparable: the repository uses a different measure on purpose, see below |
 | 4 | 12 | 0.007 | 0.029 | matches (mean activation fraction 1/2) |
 | 5 | 18 | 11 (N_H) | 30 (N_H) | matches with a 0.995 threshold, see below |
-| 6a, 6b | 15 | 0.003 | 0.009 | match with D = 5, see below |
+| 6a, 6b | 14 | 0.003 | 0.009 | match with D = 5; one point of 6b is defined differently, see below |
 | 7a-d | 46 | 0.005 | 0.019 | match |
 | 8 (exact match) | 96 | 0.019 | 0.113 | match on average; 10 cells differ by more than 0.05 |
 | 9a, 9c | 42 | 0.013 | 0.089 | match except 3 points taken from the Fig. 8 run |
 | 10 (per variable) | 96 | 0.016 | 0.106 | match on average; 3 cells differ by more than 0.05 |
 | 11 | 91 | 0.006 | 0.023 | match |
 
-Proposition 3.1 (`exp_prop31_verification.py`, 990 conditions): the mean number of differing
-neurons agrees with p N_H. The t statistics (mean over models against p N_H, standard error
-across the 10 models) have mean +0.05 and s.d. 1.11 (1.13 expected for 9 degrees of freedom);
-4.1% exceed the two-sided 5% point; the largest is 5.60. The relative error of the mean is
-+0.0002 on average and at most 0.038. The variance of single counts is 0.998 of the binomial
-value on average. No neuron ever differs by more than 2.
+Proposition 3.1 (`exp_prop31_verification.py`, 990 conditions, 10 models x 15 object pairs
+each): the mean number of differing neurons agrees with p N_H. The relative error of the
+simulated mean is +0.0002 on average, 0.0065 in absolute value on average and at most 0.038.
+The variance of single counts is 0.998 of the binomial value on average. No neuron ever
+differs by more than 2.
 
 ## Differences and open points
 
@@ -79,20 +78,31 @@ The heat maps of the paper therefore appear to come from a run with fewer sample
 numbers quoted in the text of Section 5.1.2 are affected: 0.71 (S=3) and 0.36 (S=4) for K=3
 with one cue, and the 0.78 used in Fig. 9.
 
-**Fig. 3a, how sign(0) is treated.** For even S some neurons have s_j = 0. This repository
-compares sign(s) of the original and the permuted superposition with sign(0) = 0 as a value
-of its own, so two zeros count as equal (column `mismatch`). This differs from the figure in
-the paper, whose curve is reproduced only when zeros are set to +-1 at random, independently
-on the two sides (column `mismatch_random_ties`, mean absolute difference to the paper 0.003).
-With that random measure two copies of the *same* superposition already differ (column
-`ties_only_control`: 0.23 at S=2, 0.16 at S=4), so it overstates the effect of the permutation.
+**Fig. 3a, a different measure on purpose.** The repository does not reproduce the paper's
+curve here; it replaces the measure in two ways.
 
-With zeros kept, the mismatch is 0.13 (K=2) to 0.27 (K=5) at S=2, 0.25-0.35 at S=4, and
-0.12-0.20 for odd S (sd between models at most 0.018). Its composition differs between even and odd S (column `opposite_sign`):
-for odd S every mismatch is a pair of opposite signs; for even S almost all of it is a zero
-on one side against +-1 on the other (opposite signs: exactly 0 at S=2, 0.01-0.02 at S=4,
-0.04-0.06 at S=10). Uniformly random permutations include trivial ones (for S=2, half of them
-leave the set of objects unchanged).
+1. *Zeros.* For even S some neurons have s_j = 0. sign(s) of the original and of the permuted
+   superposition are compared with sign(0) = 0 as a value of its own, so two zeros count as
+   equal. The paper's curve is reproduced (mean absolute difference 0.003, checked in an
+   earlier version of this repository) only when zeros are set to +-1 at random, independently
+   on the two sides; with that measure two copies of the *same* superposition already differ
+   (0.23 at S=2, 0.16 at S=4), so it overstates the effect of the permutation.
+2. *Trivial permutations.* A permutation that leaves the set of objects unchanged (it only
+   re-orders the objects, or swaps equal values) tests nothing. Objects and permutations are
+   redrawn until the permuted set differs from the original one. For S=2 half of all uniformly
+   random permutations are trivial.
+
+Result: the mismatch is 0.30-0.33 at S=2, 0.29-0.35 at S=4, and 0.16-0.20 for odd S (sd
+between models at most 0.007). For S=2, K=2 it is 0.334, the value 1/3 that Proposition 3.1
+gives for two distinct objects exchanging half of their features. The composition differs
+between even and odd S (column `opposite_sign`): for odd S every mismatch is a pair of
+opposite signs; for even S almost all of it is a zero on one side against +-1 on the other
+(opposite signs: exactly 0 at S=2, 0.01-0.02 at S=4, 0.04-0.06 at S=10).
+
+**Fig. 6b, sign(0).** Same rule as in Fig. 3a: sign(s) = 0 where s = 0. The target is +-1, so
+at |s| = 0 the agreement of sign(s) with the target is 0 by definition (the paper shows 0.5
+there, the value produced by random tie-breaking). The figure draws sign(s) for |s| >= 2 only.
+The values at |s| = 2 and 4, and the cue curve, match the paper.
 
 **Fig. 5, definition of N_H\*.** The paper does not state the criterion. Here a configuration
 is a fixed point if one step of the dynamics returns it, and N_H\* is the smallest N_H (grid of

@@ -110,15 +110,14 @@ def compare_capacity():
 
 def compare_binding_properties():
     """Figs. 3 and 6: properties of the binding operation and of the cue."""
-    # Fig. 3a, two versions of the re-run measure:
-    #   mismatch              zero kept as a value of its own (used in this repository)
-    #   mismatch_random_ties  zeros set to +-1 at random (the measure behind the paper's curve)
+    # Fig. 3a. The repository's measure differs from the paper's on purpose (zeros kept as a
+    # value of their own, trivial permutations excluded; see REPRODUCTION.md), so a difference
+    # here is expected and is not a failure to reproduce.
     a = pd.read_csv(f"{R}/fig3a_permutation_mismatch.csv")
-    for col in ("mismatch", "mismatch_random_ties"):
-        for K, by_S in P.FIG3A_MISMATCH.items():
-            for S, value in by_S.items():
-                r = a[(a.K == K) & (a.S == S)].iloc[0]
-                add(f"Fig3a[{col}]", f"mismatch K={K} S={S}", value, r[col], r[col + "_se"])
+    for K, by_S in P.FIG3A_MISMATCH.items():
+        for S, value in by_S.items():
+            r = a[(a.K == K) & (a.S == S)].iloc[0]
+            add("Fig3a[different measure]", f"mismatch K={K} S={S}", value, r.mismatch, r.mismatch_se)
 
     # Fig. 3b: R^2 of a straight-line fit (quoted in the paper), and each point against Proposition 3.2
     b = pd.read_csv(f"{R}/fig3b_similarity.csv")
@@ -144,8 +143,9 @@ def compare_binding_properties():
         for level in (0, 2, 4):
             r = f6b[(f6b.D == D) & (f6b.abs_s == level)].iloc[0]
             add(f"Fig6b[D={D}]", f"cue vs target |s|={level}", P.FIG6B["cue"][level], r.cue_vs_target, r.cue_se)
-            add(f"Fig6b[D={D}]", f"sign(s) vs target |s|={level}", P.FIG6B["sign_s"][level],
-                r.sign_s_vs_target, r.sign_s_se)
+            if level > 0:       # at |s| = 0 the repository keeps sign(s) = 0 (the paper broke ties at random)
+                add(f"Fig6b[D={D}]", f"sign(s) vs target |s|={level}", P.FIG6B["sign_s"][level],
+                    r.sign_s_vs_target, r.sign_s_se)
 
     # Fig. 6c: cue quality against its closed form
     for _, r in pd.read_csv(f"{R}/fig6c_cue_quality.csv").iterrows():
