@@ -50,11 +50,12 @@ print(mm.clamped_retrieval(h0, W_HL, W_LH, D, K, cue_vars, {0: objects[0][0]})) 
 ```
 mesh_model.py                      the model (about 130 lines, numpy only)
 experiments/
-    common.py                      shared helpers: seeding, Monte-Carlo loop for unbinding
+    common.py                      shared helpers: seeding, loop over fixed models and object sets
     exp_binding_properties.py      Fig. 3 (binding properties), Fig. 6 (why a cue helps)
     exp_coarse_coding.py           Fig. 4 (activation fraction of single neurons)
     exp_attractor_capacity.py      Fig. 5 (fixed points against N_H)
     exp_unbinding.py               Figs. 7-11 (cue-triggered unbinding)
+    exp_fixed_models.py            how much fixed models differ from each other
     exp_prop31_verification.py     numerical check of Proposition 3.1
 make_figures.py                    draws all figures from results/*.csv
 results/                           one CSV table per experiment
@@ -74,17 +75,19 @@ python tests/test_model_against_equations.py
 python experiments/exp_binding_properties.py      # Figs. 3, 6        ~1 min
 python experiments/exp_coarse_coding.py           # Fig. 4            seconds
 python experiments/exp_attractor_capacity.py      # Fig. 5            ~5 min
-python experiments/exp_unbinding.py grid          # Figs. 7-10        ~16 min
-python experiments/exp_unbinding.py dsweep        # Figs. 7c, 9c      ~6 min
-python experiments/exp_unbinding.py shared        # Fig. 11           ~12 min
-python experiments/exp_prop31_verification.py     # Proposition 3.1   ~5 min
+python experiments/exp_unbinding.py grid          # Figs. 7-10        ~7 min
+python experiments/exp_unbinding.py dsweep        # Figs. 7c, 9c      ~1 min
+python experiments/exp_unbinding.py shared        # Fig. 11           ~2 min
+python experiments/exp_fixed_models.py             # spread between models  ~1 min
+python experiments/exp_prop31_verification.py     # Proposition 3.1   ~1 min
 
 python make_figures.py
 python compare_with_paper.py
 ```
 
-Times are for two CPU cores. Every script accepts the number of repetitions as its last
-argument, for example `python experiments/exp_unbinding.py grid 100` for a quick run.
+Times are for two CPU cores. The scripts accept the number of models and of object sets
+per model as arguments, for example `python experiments/exp_unbinding.py grid 5 50` for a
+quick run.
 
 | Figure | File | Table(s) it is drawn from |
 |---|---|---|
@@ -114,18 +117,28 @@ Exact-match accuracy for every number of objects and cues (Fig. 8):
 
 ## How the numbers are estimated
 
-The weights `W_HL` are random and so are the stored objects, so every reported quantity is
-an average over both. One *repetition* draws a new random network and a new set of objects.
-A condition (one choice of `D, K, N_H, S` and cue count) is estimated from many repetitions,
-and the error bars are standard errors across repetitions.
+One **model** is one fixed pair of weights `(W_HL, W_LH)`. Every experiment draws several
+models and tests each of them on many independent random object sets:
 
-| Experiment | Repetitions per condition |
-|---|---|
-| Unbinding (Figs. 7-11) | 1000; every stored object is the target once |
-| Binding properties, cue quality (Figs. 3, 6) | 500 |
-| Attractor capacity (Fig. 5) | 20 networks for each `(D, K, N_H)`, all `D^K` configurations each |
-| Coarse coding (Fig. 4) | 1 network of 500 neurons, all `D^K` configurations |
-| Proposition 3.1 | 150 for each of 990 conditions |
+1. draw a model and keep it fixed;
+2. draw a set of `S` random objects, store it, retrieve every object once, record the result;
+3. repeat step 2 for `n_sets` object sets and average: this is the value of that model;
+4. repeat for `n_models` models.
+
+The reported value is the mean over models, the error bar is the standard error across
+models, and the sd between models is in the tables (columns `*_sd_models`).
+
+| Experiment | Models | Tested on, per model |
+|---|---|---|
+| Unbinding (Figs. 7-10) | 10 | 200 object sets, every stored object the target once |
+| Shared features (Fig. 11) | 10 | 100 object sets |
+| Binding properties, cue quality (Figs. 3, 6) | 10 | 100 object sets |
+| Attractor capacity (Fig. 5) | 20 for each `(D, K, N_H)` | all `D^K` configurations |
+| Coarse coding (Fig. 4) | 1 (500 neurons) | all `D^K` configurations |
+| Proposition 3.1 | 10 for each of 990 conditions | 15 object pairs |
+
+At `N_H = 2000` models differ little: the sd of exact-match accuracy between models is 0.006
+(median over conditions) and at most 0.034 (`experiments/exp_fixed_models.py`, `REPRODUCTION.md`).
 
 Each condition has its own fixed seed (`experiments/common.py: seed_for`), so any single
 number can be regenerated on its own.

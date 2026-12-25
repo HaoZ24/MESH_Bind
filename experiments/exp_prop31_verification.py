@@ -6,12 +6,14 @@ superpositions differ on p * N_H neurons in expectation, with
     p = (2/pi) [g(a) + g(b) - g(a+b)],   g(t) = arccos(1 - t/K),
 and the proof shows that the number of differing neurons is Binomial(N_H, p).
 
-Which variables are shared, kept or exchanged, and all feature values, are random;
-every trial uses a fresh random network.
+The expectation in the proposition is over the random weights. The check uses n_models
+fixed models, each tested on n_pairs random pairs of objects (which variables are shared,
+kept or exchanged, and all feature values, are random). The mean over models is compared
+with p * N_H using the standard error across models.
 
 Output: results/prop31_verification.csv
 
-Usage: python experiments/exp_prop31_verification.py [n_nets]
+Usage: python experiments/exp_prop31_verification.py [n_models] [n_pairs]
 """
 import os
 import sys
@@ -54,7 +56,8 @@ def mismatch(W_HL, D, objs):
 
 
 def main():
-    R = int(sys.argv[1]) if len(sys.argv) > 1 else 150
+    n_models = int(sys.argv[1]) if len(sys.argv) > 1 else 10
+    n_pairs = int(sys.argv[2]) if len(sys.argv) > 2 else 15
     np.random.seed(20261219)
     # every split of K = 2..10 variables into (shared, kept >= 1, exchanged >= 1)
     combos = [(K, c, a, K - c - a) for K in range(2, 11) for c in range(0, K - 1) for a in range(1, K - c)]
@@ -62,24 +65,30 @@ def main():
     for (K, c, a, b) in combos:
         for D in (2, 3, 10):
             for N_H in (200, 1000):
-                M = []
-                for _ in range(R):
-                    W_HL = [np.random.randn(N_H, D) for _ in range(K)]
-                    m, d = mismatch(W_HL, D, draw_objects(K, c, a, D))
-                    M.append(m)
-                    largest = max(largest, d)
-                M, p = np.array(M), p_theory(K, a, b)
-                rows.append(dict(K=K, shared=c, kept=a, exchanged=b, D=D, N_H=N_H, networks=R, p_theory=p,
-                                 mean_theory=p * N_H, mean_sim=M.mean(), se_sim=M.std(ddof=1) / np.sqrt(R),
-                                 var_theory=N_H * p * (1 - p), var_sim=M.var(ddof=1)))
+                counts = np.zeros((n_models, n_pairs))            # differing neurons: one row per model
+                for i in range(n_models):
+                    W_HL = [np.random.randn(N_H, D) for _ in range(K)]      # the model; fixed for its pairs
+                    for j in range(n_pairs):
+                        counts[i, j], d = mismatch(W_HL, D, draw_objects(K, c, a, D))
+                        largest = max(largest, d)
+                per_model, p = counts.mean(axis=1), p_theory(K, a, b)
+                rows.append(dict(K=K, shared=c, kept=a, exchanged=b, D=D, N_H=N_H,
+                                 n_models=n_models, n_pairs=n_pairs, p_theory=p, mean_theory=p * N_H,
+                                 mean_sim=per_model.mean(),
+                                 se_sim=per_model.std(ddof=1) / np.sqrt(n_models),
+                                 sd_models=per_model.std(ddof=1),
+                                 var_theory=N_H * p * (1 - p), var_sim=counts.var(ddof=1)))
     df = pd.DataFrame(rows)
-    df["z"] = (df.mean_sim - df.mean_theory) / df.se_sim
+    df["t"] = (df.mean_sim - df.mean_theory) / df.se_sim          # t statistic with n_models - 1 d.o.f.
     df["var_ratio"] = df.var_sim / df.var_theory
     df.to_csv(f"{RESULTS}/prop31_verification.csv", index=False)
-    print(f"{len(df)} conditions, {R} networks each")
-    print(f"z = (simulated mean - p N_H) / simulated SE: mean {df.z.mean():+.2f}, sd {df.z.std():.2f}, "
-          f"|z| > 2 in {100 * np.mean(df.z.abs() > 2):.1f}%, largest {df.z.abs().max():.2f}")
-    print(f"variance ratio simulated / binomial: mean {df.var_ratio.mean():.3f}, sd {df.var_ratio.std():.3f}")
+    print(f"{len(df)} conditions, {n_models} models x {n_pairs} object pairs each")
+    print(f"t = (mean over models - p N_H) / SE across models: mean {df.t.mean():+.2f}, sd {df.t.std():.2f}, "
+          f"|t| > 2.262 (two-sided 5% point for 9 d.o.f.) in {100 * np.mean(df.t.abs() > 2.262):.1f}%, "
+          f"largest {df.t.abs().max():.2f}")
+    print(f"relative error of the mean: mean {((df.mean_sim / df.mean_theory) - 1).mean():+.4f}, "
+          f"largest {((df.mean_sim / df.mean_theory) - 1).abs().max():.3f}")
+    print(f"variance of single counts / binomial variance: mean {df.var_ratio.mean():.3f}, sd {df.var_ratio.std():.3f}")
     print(f"largest |difference| on one neuron: {largest}")
 
 

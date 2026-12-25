@@ -24,7 +24,7 @@ CONFIGS = [(3, 2), (5, 2), (3, 3), (3, 4), (10, 2), (5, 3), (3, 5), (5, 4), (10,
 
 
 def activation(D, K, N_H, seed):
-    """Boolean matrix (N_H, D^K): neuron j active for configuration c. One random network."""
+    """Boolean matrix (N_H, D^K): neuron j active for configuration c. One model."""
     np.random.seed(seed)
     W_HL = [np.random.randn(N_H, D) for _ in range(K)]
     cfg = np.array(list(product(range(D), repeat=K)))

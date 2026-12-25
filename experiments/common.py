@@ -1,11 +1,11 @@
 """Helpers shared by the experiment scripts.
 
 Monte-Carlo design
-    The model has random weights, and the stored objects are random too, so every quantity
-    in the paper (an accuracy, a mismatch, a critical size) is an average over both. One
-    *repetition* therefore draws a fresh network (mesh_model.build_network) together with a
-    fresh set of objects, and a condition is estimated from n_nets such repetitions. The
-    standard error is taken across repetitions.
+    One *model* is one fixed pair of weights (W_HL, W_LH) from mesh_model.build_network.
+    Every experiment draws n_models models and tests each of them on n_sets independent
+    random sets of objects. Results are first averaged within a model, so each model has
+    its own value; the reported value is the mean over models, its standard error is
+    sd(model values) / sqrt(n_models), and the sd between models is reported as well.
 
 Reproducibility
     Each condition seeds numpy with seed_for(<condition key>), so any single condition can
@@ -16,6 +16,7 @@ import sys
 import zlib
 
 import numpy as np
+import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -33,7 +34,7 @@ def seed_for(*key):
 
 
 def mean_se(x):
-    """Mean and standard error of a list of per-repetition values."""
+    """Mean and standard error of a list of values (one per model)."""
     x = np.asarray(x, float)
     return x.mean(), x.std(ddof=1) / np.sqrt(len(x))
 
@@ -74,36 +75,62 @@ def unbind(W_HL, W_LH, D, K, states, s, target_idx, n_cue, beta=BETA, nocue="dir
     return mm.evaluate_unbinding(states, target_idx, readout, K, cue_vars)
 
 
-def run_unbinding(D, K, N_H, S, cue_counts, n_nets, seed, make_states=None, beta=BETA):
-    """Unbinding accuracy for one (D, K, N_H, S) at several cue counts.
-
-    In each of the n_nets repetitions a fresh network stores S fresh objects, and every
-    stored object is used as the target once. Accuracies are averaged within a repetition
-    first, then across repetitions.
+def over_models(measure, make_model, n_models, n_sets):
+    """Evaluate n_models fixed models on n_sets random object sets each.
 
     Args
-        cue_counts  : list of cue counts |C| to evaluate on the same networks
+        measure    : function(model) -> number or array, for one freshly drawn object set
+                     (NaN marks "not defined for this set" and is skipped)
+        make_model : function() -> a new random model
+    Returns
+        mean over models, standard error across models, sd between models
+    """
+    per_model = []
+    for _ in range(n_models):
+        model = make_model()                                         # fixed for all sets below
+        per_model.append(np.nanmean([measure(model) for _ in range(n_sets)], axis=0))
+    per_model = np.array(per_model)
+    sd = per_model.std(axis=0, ddof=1)
+    return per_model.mean(axis=0), sd / np.sqrt(n_models), sd
+
+
+def run_unbinding(D, K, N_H, S, cue_counts, n_models, n_sets, seed, make_states=None, beta=BETA):
+    """Unbinding accuracy for one (D, K, N_H, S) at several cue counts.
+
+    n_models models are drawn. Each model stores n_sets independent sets of S objects, one
+    set at a time, and every stored object is used as the target once.
+
+    Args
+        cue_counts  : list of cue counts |C| to evaluate on the same models and object sets
         make_states : optional function returning the S objects (default: random_states)
     Returns
-        list of result rows (dicts), one per cue count (two for |C| = 0, one per baseline)
+        summary   : one row per cue count (two for |C| = 0, one per baseline): mean over
+                    models, standard error across models, sd / min / max between models
+        per_model : one row per model and cue count
     """
     np.random.seed(seed)
-    per_rep = {}                                   # (n_cue, method) -> list of (exact, per_variable)
-    for _ in range(n_nets):
-        W_HL, W_LH = mm.build_network(D, K, N_H)
-        states = make_states() if make_states else random_states(S, K, D)
-        s, _ = mm.superpose(states, W_HL, D)
-        for c in cue_counts:
-            for method in (["direct", "attractor"] if c == 0 else ["cue"]):
-                scores = [unbind(W_HL, W_LH, D, K, states, s, t, c, beta, nocue=method) for t in range(S)]
-                per_rep.setdefault((c, method), []).append(np.mean(scores, axis=0))
+    per_model = []
+    for model in range(n_models):
+        W_HL, W_LH = mm.build_network(D, K, N_H)                     # the model; fixed below
+        scores = {}                                                  # (n_cue, method) -> one (exact, per_variable) per set
+        for _ in range(n_sets):
+            states = make_states() if make_states else random_states(S, K, D)
+            s, _ = mm.superpose(states, W_HL, D)
+            for c in cue_counts:
+                for method in (["direct", "attractor"] if c == 0 else ["cue"]):
+                    per_target = [unbind(W_HL, W_LH, D, K, states, s, t, c, beta, nocue=method) for t in range(S)]
+                    scores.setdefault((c, method), []).append(np.mean(per_target, axis=0))
+        for (c, method), v in scores.items():
+            exact, per_var = np.mean(v, axis=0)
+            per_model.append(dict(D=D, K=K, N_H=N_H, S=S, n_cue=c, method=method, model=model,
+                                  n_sets=n_sets, exact=exact, per_variable=per_var))
 
-    rows = []
-    for (c, method), values in per_rep.items():
-        values = np.array(values)
-        exact, exact_se = mean_se(values[:, 0])
-        per_var, per_var_se = mean_se(values[:, 1])
-        rows.append(dict(D=D, K=K, N_H=N_H, S=S, n_cue=c, method=method, n_nets=n_nets,
-                         exact=exact, exact_se=exact_se,
-                         per_variable=per_var, per_variable_se=per_var_se))
-    return rows
+    summary = []
+    for (c, method), g in pd.DataFrame(per_model).groupby(["n_cue", "method"]):
+        row = dict(D=D, K=K, N_H=N_H, S=S, n_cue=c, method=method, n_models=n_models, n_sets=n_sets)
+        for col in ("exact", "per_variable"):
+            row[col], row[col + "_se"] = mean_se(g[col])
+            row[col + "_sd_models"] = g[col].std(ddof=1)
+            row[col + "_min_model"], row[col + "_max_model"] = g[col].min(), g[col].max()
+        summary.append(row)
+    return summary, per_model

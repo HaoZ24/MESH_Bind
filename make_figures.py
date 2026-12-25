@@ -63,12 +63,12 @@ def fig3():
         (b.hamming_similarity - b.hamming_similarity.mean()) ** 2)
     ax.plot(b.shared, slope * b.shared + icpt, "--", color="0.5", lw=1, label=f"linear fit ($R^2$ = {r2:.3f})")
     ax.plot(b.shared, b.theory, color="C3", lw=1, label=r"$\frac{1}{2}+\frac{1}{\pi}\arcsin\frac{m}{K}$")
-    ax.errorbar(b.shared, b.hamming_similarity, b.se, fmt="o", color="C0", label="simulation")
+    ax.errorbar(b.shared, b.hamming_similarity, b.hamming_similarity_se, fmt="o", color="C0", label="simulation")
     ax.set_xlabel(f"shared variables $m$ (of $K$ = {int(b.K.iloc[0])})"); ax.set_ylabel("Hamming similarity")
     ax.set_title("Similarity preservation"); ax.legend(loc="upper left")
     ax = axs[2]
     ax.plot(c.K, c.theory, color="C3", lw=1, label=r"$\frac{1}{\pi}\arccos\frac{K-1}{K}$")
-    ax.errorbar(c.K, c.flip_rate, c.se, fmt="o", color="C0", label="simulation")
+    ax.errorbar(c.K, c.flip_rate, c.flip_rate_se, fmt="o", color="C0", label="simulation")
     ax.set_xlabel("$K$ (variables)"); ax.set_ylabel("bit-flip rate"); ax.set_title("Flip rate, one variable changed")
     ax.legend()
     letters(axs); fig.tight_layout(); fig.savefig(f"{F}/fig3_binding_properties.png"); plt.close(fig)
@@ -142,7 +142,7 @@ def fig6(D=5):
     ax.set_ylim(0.45, 1.25); ax.legend(loc="upper left")
     ax = axs[2]
     ax.plot(c.K, c.theory, color="C3", lw=1, label=r"$\frac{1}{2}+\frac{1}{\pi}\arcsin\frac{1}{\sqrt{K}}$")
-    ax.errorbar(c.K, c.cue_target_agreement, c.se, fmt="o", color="C0", label="simulation")
+    ax.errorbar(c.K, c.cue_target_agreement, c.cue_target_agreement_se, fmt="o", color="C0", label="simulation")
     ax.set_xlabel("$K$"); ax.set_ylabel("cue-target agreement"); ax.set_title("Cue quality"); ax.legend()
     letters(axs); fig.tight_layout(); fig.savefig(f"{F}/fig6_unbinding_mechanism.png"); plt.close(fig)
 

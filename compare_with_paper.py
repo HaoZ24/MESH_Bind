@@ -95,9 +95,9 @@ r2 = 1 - np.sum((b.hamming_similarity - (slope * b.shared + icpt)) ** 2) / np.su
     (b.hamming_similarity - b.hamming_similarity.mean()) ** 2)
 add("Fig3b", "R^2 of linear fit", P.FIG3B_LINEAR_R2, r2, source="TEXT")
 for _, r in b.iterrows():
-    add("Fig3b", f"similarity, {int(r.shared)} shared, vs formula", r.theory, r.hamming_similarity, r.se, "FORMULA")
+    add("Fig3b", f"similarity, {int(r.shared)} shared, vs formula", r.theory, r.hamming_similarity, r.hamming_similarity_se, "FORMULA")
 for _, r in pd.read_csv(f"{R}/fig3c_flip_rate.csv").iterrows():
-    add("Fig3c", f"flip rate K={int(r.K)} vs formula", r.theory, r.flip_rate, r.se, "FORMULA")
+    add("Fig3c", f"flip rate K={int(r.K)} vs formula", r.theory, r.flip_rate, r.flip_rate_se, "FORMULA")
 
 # Fig. 6
 f6a = pd.read_csv(f"{R}/fig6a_uncertain_fraction.csv")
@@ -105,13 +105,13 @@ f6b = pd.read_csv(f"{R}/fig6b_signal_quality.csv")
 for D in (5, 10):
     for S, v in P.FIG6A_FRACTION.items():
         r = f6a[(f6a.D == D) & (f6a.S == S)].iloc[0]
-        add(f"Fig6a[D={D}]", f"fraction |s|<=1 S={S}", v, r.frac_abs_s_le_1, r.se)
+        add(f"Fig6a[D={D}]", f"fraction |s|<=1 S={S}", v, r.frac_abs_s_le_1, r.frac_abs_s_le_1_se)
     for lvl in (0, 2, 4):
         r = f6b[(f6b.D == D) & (f6b.abs_s == lvl)].iloc[0]
         add(f"Fig6b[D={D}]", f"cue vs target |s|={lvl}", P.FIG6B["cue"][lvl], r.cue_vs_target, r.cue_se)
         add(f"Fig6b[D={D}]", f"sign(s) vs target |s|={lvl}", P.FIG6B["sign_s"][lvl], r.sign_s_vs_target, r.sign_s_se)
 for _, r in pd.read_csv(f"{R}/fig6c_cue_quality.csv").iterrows():
-    add("Fig6c", f"cue-target agreement K={int(r.K)} vs formula", r.theory, r.cue_target_agreement, r.se, "FORMULA")
+    add("Fig6c", f"cue-target agreement K={int(r.K)} vs formula", r.theory, r.cue_target_agreement, r.cue_target_agreement_se, "FORMULA")
 
 # Fig. 4
 s4 = pd.read_csv(f"{R}/fig4_summary.csv")

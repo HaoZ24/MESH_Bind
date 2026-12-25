@@ -9,8 +9,11 @@ All sweeps use N_H = 2000 and beta = 1.5.
     shared  only n_diff = 2 or 3 of the K variables differ between the stored objects, one cue
             -> results/unbinding_shared.csv    Fig. 11
 
+Each condition uses n_models fixed models, each tested on n_sets random sets of S objects
+(see common.py). Besides the summary table, <name>_per_model.csv has one row per model.
+
 Usage
-    python experiments/exp_unbinding.py [grid|dsweep|shared] [n_nets]
+    python experiments/exp_unbinding.py [grid|dsweep|shared] [n_models] [n_sets]
 """
 import os
 import sys
@@ -28,19 +31,19 @@ S_LIST = [2, 3, 4, 5, 6, 8]
 
 def grid_job(job):
     """All cue counts for one (K, S) at D = 20."""
-    K, S, n_nets = job
-    return run_unbinding(20, K, N_H, S, list(range(K)), n_nets, seed_for("grid", K, S))
+    K, S, n_models, n_sets = job
+    return run_unbinding(20, K, N_H, S, list(range(K)), n_models, n_sets, seed_for("grid", K, S))
 
 
 def dsweep_job(job):
     """One cue for one (D, K, S)."""
-    D, K, S, n_nets = job
-    return run_unbinding(D, K, N_H, S, [1], n_nets, seed_for("dsweep", D, K, S))
+    D, K, S, n_models, n_sets = job
+    return run_unbinding(D, K, N_H, S, [1], n_models, n_sets, seed_for("dsweep", D, K, S))
 
 
 def shared_job(job):
     """One cue when only the first n_diff variables differ between the stored objects."""
-    n_diff, K, S, n_nets = job
+    n_diff, K, S, n_models, n_sets = job
     D = 20
 
     def make_states():
@@ -49,34 +52,41 @@ def shared_job(job):
         common_values = [int(np.random.randint(D)) for _ in range(K - n_diff)]
         return [[int(np.random.randint(D)) for _ in range(n_diff)] + common_values for _ in range(S)]
 
-    rows = run_unbinding(D, K, N_H, S, [1], n_nets, seed_for("shared", n_diff, K, S), make_states)
-    for r in rows:
+    summary, per_model = run_unbinding(D, K, N_H, S, [1], n_models, n_sets,
+                                       seed_for("shared", n_diff, K, S), make_states)
+    for r in summary + per_model:
         r["n_diff"] = n_diff
-    return rows
+    return summary, per_model
+
+
+def save(rows, name):
+    """Write a list of row dicts as a sorted CSV table in results/."""
+    sort_cols = [c for c in ("n_diff", "D", "K", "S", "n_cue", "method", "model") if c in rows[0]]
+    pd.DataFrame(rows).sort_values(sort_cols).to_csv(f"{RESULTS}/{name}", index=False)
 
 
 def main():
     which = sys.argv[1] if len(sys.argv) > 1 else "grid"
-    n_nets = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
+    n_models = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+    n_sets = int(sys.argv[3]) if len(sys.argv) > 3 else 200
+    n = (n_models, n_sets)
 
     if which == "grid":
-        jobs = [(K, S, n_nets) for K in range(2, 9) for S in S_LIST]
-        job_fn, out = grid_job, "unbinding_grid.csv"
+        jobs = [(K, S) + n for K in range(2, 9) for S in S_LIST]
+        job_fn, out = grid_job, "unbinding_grid"
     elif which == "dsweep":
-        jobs = [(D, K, S, n_nets) for D in (5, 8, 10, 15, 20, 30, 50)
+        jobs = [(D, K, S) + n for D in (5, 8, 10, 15, 20, 30, 50)
                 for K, S in ((3, 2), (3, 3), (3, 4), (5, 2))]
-        job_fn, out = dsweep_job, "unbinding_D.csv"
+        job_fn, out = dsweep_job, "unbinding_D"
     else:
-        jobs = [(n_diff, K, S, n_nets) for n_diff in (2, 3) for K in range(n_diff, 9) for S in range(2, 9)]
-        job_fn, out = shared_job, "unbinding_shared.csv"
+        jobs = [(n_diff, K, S) + n for n_diff in (2, 3) for K in range(n_diff, 9) for S in range(2, 9)]
+        job_fn, out = shared_job, "unbinding_shared"
 
-    with Pool(2) as pool:                         # conditions are independent; each has its own seed
-        rows = [r for part in pool.imap_unordered(job_fn, jobs) for r in part]
-
-    sort_cols = [c for c in ("n_diff", "D", "K", "S", "n_cue", "method") if c in rows[0]]
-    df = pd.DataFrame(rows).sort_values(sort_cols)
-    df.to_csv(f"{RESULTS}/{out}", index=False)
-    print(f"wrote results/{out}: {len(df)} rows, {n_nets} repetitions per condition")
+    with Pool(os.cpu_count()) as pool:            # conditions are independent; each has its own seed
+        parts = list(pool.imap_unordered(job_fn, jobs))
+    save([r for summary, _ in parts for r in summary], f"{out}.csv")
+    save([r for _, per_model in parts for r in per_model], f"{out}_per_model.csv")
+    print(f"wrote results/{out}.csv and {out}_per_model.csv: {n_models} models x {n_sets} object sets per condition")
 
 
 if __name__ == "__main__":
