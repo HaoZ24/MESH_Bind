@@ -48,7 +48,7 @@ def main():
             for n_cue in range(1, K):
                 cue = list(range(n_cue))
                 h_cue = mm.make_cue_signal(cue, states[0], W, D)
-                h0 = mm.unbind_init(s, h_cue, 1.5, use_mask=False)
+                h0 = mm.unbind_init(s, h_cue, 1.5)
                 out = mm.clamped_retrieval(h0, W, W_LH, D, K, cue, {k: states[0][k] for k in cue})
                 assert list(map(int, out)) == retrieve(W, W_LH, s, states[0], cue), "retrieval differs"
                 n_checked += 1

@@ -28,11 +28,11 @@ def activation(D, K, N_H, seed):
     np.random.seed(seed)
     W_HL = [np.random.randn(N_H, D) for _ in range(K)]
     cfg = np.array(list(product(range(D), repeat=K)))
-    x = sum(W_HL[k][:, cfg[:, k]] for k in range(K))
-    return x > 0
+    x = sum(W_HL[k][:, cfg[:, k]] for k in range(K))     # summed input of every neuron to every configuration
+    return x > 0                                         # active  <=>  sign(.) = +1
 
 
-if __name__ == "__main__":
+def main():
     per_neuron, summary = [], []
     for D, K in CONFIGS:
         a = activation(D, K, 500, seed_for("fig4", D, K)).mean(1)
@@ -46,3 +46,7 @@ if __name__ == "__main__":
     m = activation(5, 3, 500, seed_for("fig4", 5, 3))[:50].astype(int)
     pd.DataFrame(m).to_csv(f"{RESULTS}/fig4c_activation_matrix.csv", index=False)
     print(pd.DataFrame(summary).round(3).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

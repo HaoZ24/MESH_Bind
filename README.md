@@ -1,48 +1,149 @@
 # MESH-Bind
 
-Code for "Binding Through High-Capacity Attractor Scaffold": an additive binding
-operation, `F(v_1..v_K) = sign(sum_k W_k v_k)`, whose bound states are stored as
-attractors of a scaffold network and unbound by cue-triggered attractor retrieval.
+Code for the paper **"Binding Through High-Capacity Attractor Scaffold"**.
 
-## Layout
+Several features of an object are bound by adding their random projections and taking the
+sign. The bound states are attractors of a scaffold network, several objects are held as a
+sum of bound states, and one object is retrieved from that sum by a partial cue.
 
-| Path | Content |
+## Model
+
+| Symbol | Meaning |
 |---|---|
-| `mesh_model.py` | The model: network construction, binding, superposition, cue injection, clamped attractor retrieval |
-| `experiments/` | One script per group of experiments; each writes tables to `results/` |
-| `make_figures.py` | Draws Figs. 3-11 from the tables in `results/` |
-| `compare_with_paper.py` | Compares the tables with the numbers reported in the paper |
-| `paper_values/` | The paper's numbers, transcribed (used only for the comparison) |
-| `tests/` | Check of `mesh_model.py` against a second implementation written from the paper's equations |
-| `REPRODUCTION.md` | What was re-run, how it differs from the paper, and what is not known about the original runs |
+| `K` | number of variables (features) per object |
+| `D` | number of values per variable; a value is a one-hot vector |
+| `N_H` | number of binding-layer neurons |
+| `S` | number of objects in superposition |
 
-## Running
+```
+binding         h = sign( sum_k W_HL[k] v_k )          W_HL[k]: N_H x D, entries N(0,1)
+read-out        v_k = WTA( W_LH[k] h )                 W_LH[k] = (1/D) sum_u v^(u) sign(W_HL[k] v^(u))^T
+superposition   s = sum_u h^(u)
+unbinding       h(0) = sign( s + beta * sign( sum_{k in C} W_HL[k] v_k ) ),   beta = 1.5
+                then repeat read-out and binding with the cued variables C clamped
+```
+
+The read-out weights are Hebbian and are learned from the `D` values of each variable
+separately (`K*D` patterns), never from the `D^K` combinations.
+
+## Quick start
+
+```python
+import numpy as np
+import mesh_model as mm
+
+np.random.seed(0)
+D, K, N_H = 20, 3, 2000
+W_HL, W_LH = mm.build_network(D, K, N_H)
+
+objects = [[3, 7, 1], [5, 2, 9]]                       # two objects, K feature indices each
+s, _ = mm.superpose(objects, W_HL, D)                  # hold both in superposition
+
+cue_vars = [0]                                         # cue: variable 0 of the first object
+h_cue = mm.make_cue_signal(cue_vars, objects[0], W_HL, D)
+h0 = mm.unbind_init(s, h_cue, beta=1.5)
+print(mm.clamped_retrieval(h0, W_HL, W_LH, D, K, cue_vars, {0: objects[0][0]}))   # -> [3, 7, 1]
+```
+
+## Repository layout
+
+```
+mesh_model.py                      the model (about 130 lines, numpy only)
+experiments/
+    common.py                      shared helpers: seeding, Monte-Carlo loop for unbinding
+    exp_binding_properties.py      Fig. 3 (binding properties), Fig. 6 (why a cue helps)
+    exp_coarse_coding.py           Fig. 4 (activation fraction of single neurons)
+    exp_attractor_capacity.py      Fig. 5 (fixed points against N_H)
+    exp_unbinding.py               Figs. 7-11 (cue-triggered unbinding)
+    exp_prop31_verification.py     numerical check of Proposition 3.1
+make_figures.py                    draws all figures from results/*.csv
+results/                           one CSV table per experiment
+figures/                           the figures
+tests/                             check of mesh_model.py against a second implementation
+compare_with_paper.py              compares results/ with the numbers printed in the paper
+paper_values/                      those numbers, transcribed
+REPRODUCTION.md                    how the results compare with the paper
+```
+
+## Reproducing the figures
 
 ```bash
 pip install -r requirements.txt
 python tests/test_model_against_equations.py
-python experiments/exp_binding_properties.py      # Figs. 3 and 6
-python experiments/exp_coarse_coding.py           # Fig. 4
-python experiments/exp_attractor_capacity.py      # Fig. 5
-python experiments/exp_unbinding.py grid          # Figs. 7, 8, 9, 10
-python experiments/exp_unbinding.py dsweep        # Figs. 7c, 9c
-python experiments/exp_unbinding.py shared        # Fig. 11
-python experiments/exp_prop31_verification.py     # Proposition 3.1
+
+python experiments/exp_binding_properties.py      # Figs. 3, 6        ~1 min
+python experiments/exp_coarse_coding.py           # Fig. 4            seconds
+python experiments/exp_attractor_capacity.py      # Fig. 5            ~5 min
+python experiments/exp_unbinding.py grid          # Figs. 7-10        ~16 min
+python experiments/exp_unbinding.py dsweep        # Figs. 7c, 9c      ~6 min
+python experiments/exp_unbinding.py shared        # Fig. 11           ~12 min
+python experiments/exp_prop31_verification.py     # Proposition 3.1   ~5 min
+
 python make_figures.py
 python compare_with_paper.py
 ```
 
-Each script takes the number of random networks per condition as an optional last
-argument. Seeds are fixed per condition, so a run is reproducible. On two CPU cores
-the whole set takes about 20 minutes.
+Times are for two CPU cores. Every script accepts the number of repetitions as its last
+argument, for example `python experiments/exp_unbinding.py grid 100` for a quick run.
 
-## Model in brief
+| Figure | File | Table(s) it is drawn from |
+|---|---|---|
+| 3 | `figures/fig3_binding_properties.png` | `fig3a_permutation_mismatch.csv`, `fig3b_similarity.csv`, `fig3c_flip_rate.csv` |
+| 4 | `figures/fig4_coarse_coding.png` | `fig4_activation_fraction.csv`, `fig4_summary.csv`, `fig4c_activation_matrix.csv` |
+| 5 | `figures/fig5_attractor_capacity.png` | `fig5_fixed_point_fraction.csv`, `fig5_critical_NH.csv` |
+| 6 | `figures/fig6_unbinding_mechanism.png` | `fig6a_uncertain_fraction.csv`, `fig6b_signal_quality.csv`, `fig6c_cue_quality.csv` |
+| 7 | `figures/fig7_unbinding_S2.png` | `unbinding_grid.csv`, `unbinding_D.csv` |
+| 8 | `figures/fig8_exact_match.png` | `unbinding_grid.csv` |
+| 9 | `figures/fig9_scaling_trends.png` | `unbinding_grid.csv`, `unbinding_D.csv` |
+| 10 | `figures/fig10_per_variable.png` | `unbinding_grid.csv` |
+| 11 | `figures/fig11_shared_features.png` | `unbinding_shared.csv` |
 
-- `K` variables, each a one-hot vector over `D` values.
-- Binding layer of `N_H` neurons; `W_HL[k]` is an `N_H x D` matrix with i.i.d. N(0,1) entries.
-- Bound state: `h = sign(sum_k W_HL[k] v_k)`.
-- Read-out weights are Hebbian and learned per variable from its `D` one-hot states:
-  `W_LH[k] = (1/D) sum_u v^(u) sign(W_HL[k] v^(u))^T`; read-out is winner-take-all.
-- Superposition of `S` objects: `s = sum_u h^(u)`.
-- Unbinding with cued variables `C`: start from `h(0) = sign(s + beta * sign(sum_{k in C} W_HL[k] v_k))`
-  with `beta = 1.5`, then iterate read-out and re-binding with the cued variables clamped.
+## Example figures
+
+Binding properties (Fig. 3):
+
+![Binding properties](figures/fig3_binding_properties.png)
+
+Unbinding from two superposed objects (Fig. 7):
+
+![Unbinding, S = 2](figures/fig7_unbinding_S2.png)
+
+Exact-match accuracy for every number of objects and cues (Fig. 8):
+
+![Exact match](figures/fig8_exact_match.png)
+
+## How the numbers are estimated
+
+The weights `W_HL` are random and so are the stored objects, so every reported quantity is
+an average over both. One *repetition* draws a new random network and a new set of objects.
+A condition (one choice of `D, K, N_H, S` and cue count) is estimated from many repetitions,
+and the error bars are standard errors across repetitions.
+
+| Experiment | Repetitions per condition |
+|---|---|
+| Unbinding (Figs. 7-11) | 1000; every stored object is the target once |
+| Binding properties, cue quality (Figs. 3, 6) | 500 |
+| Attractor capacity (Fig. 5) | 20 networks for each `(D, K, N_H)`, all `D^K` configurations each |
+| Coarse coding (Fig. 4) | 1 network of 500 neurons, all `D^K` configurations |
+| Proposition 3.1 | 150 for each of 990 conditions |
+
+Each condition has its own fixed seed (`experiments/common.py: seed_for`), so any single
+number can be regenerated on its own.
+
+## Conventions
+
+- **Cue.** The cue is the first `|C|` variables of the target object.
+- **Scoring.** *Exact match*: all non-cued variables correct. *Per-variable accuracy*:
+  fraction of non-cued variables correct.
+- **No-cue baseline (`|C| = 0`).** The binding layer is set to `sign(s)` and read out once.
+- **Zeros of a superposition.** For even `S` some neurons have `s_j = 0`. When two
+  superpositions are compared (Fig. 3a), `sign(0) = 0` is a value of its own, so two zeros
+  count as equal. Zeros are set to `+-1` at random only where the dynamics need a binary
+  state (the no-cue baseline).
+- **Fixed point (Fig. 5).** A configuration is a fixed point if one read-out and binding step
+  returns it. `N_H*` is the smallest `N_H` (grid of 10) at which the mean fraction of fixed
+  points reaches 0.995; the tables also give 0.99, 0.999 and 1.
+
+## Requirements
+
+Python 3.9 or later with numpy, pandas and matplotlib (`requirements.txt`).

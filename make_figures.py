@@ -25,6 +25,7 @@ S_LIST = [2, 3, 4, 5, 6, 8]
 
 
 def letters(axs):
+    """Panel letters a, b, c, ... above the top-left corner of each axes."""
     for ax, l in zip(np.ravel(axs), "abcdefgh"):
         ax.text(-0.2, 1.08, l, transform=ax.transAxes, fontweight="bold", fontsize=10)
 
@@ -37,6 +38,7 @@ def cue(g, **kw):
 
 
 def fig3():
+    """Fig. 3: permutation mismatch, similarity preservation, flip rate."""
     a = pd.read_csv(f"{R}/fig3a_permutation_mismatch.csv")
     b = pd.read_csv(f"{R}/fig3b_similarity.csv")
     c = pd.read_csv(f"{R}/fig3c_flip_rate.csv")
@@ -46,13 +48,15 @@ def fig3():
         ax.axvspan(S - 0.3, S + 0.3, color="#f3d9d9", zorder=0)
     for i, K in enumerate(sorted(a.K.unique())):
         g = a[a.K == K]
-        ax.errorbar(g.S, g.mismatch_random_ties, g.mismatch_random_ties_se, marker=MK[i], color=f"C{i}",
-                    label=f"$K$ = {K}", capsize=0)
-        ax.plot(g.S, g.ties_only_control, ":", color=f"C{i}", lw=1)
-    ax.plot([], [], ":", color="0.3", lw=1, label="ties only,\nno permutation")
-    ax.set_xlabel("$S$ (superposed objects)"); ax.set_ylabel("sign-level mismatch"); ax.set_ylim(0, 0.62)
+        ax.errorbar(g.S, g.mismatch, g.mismatch_se, marker=MK[i], color=f"C{i}", label=f"$K$ = {K}", capsize=0)
+        ax.plot(g.S, g.opposite_sign, ":", color=f"C{i}", lw=1)     # part with opposite signs (+1 vs -1)
+    ax.plot([], [], ":", color="0.3", lw=1, label="opposite signs only")
+    ax.set_xlabel("$S$ (superposed objects)"); ax.set_ylabel("sign-level mismatch"); ax.set_ylim(0, 0.6)
     ax.set_xticks(range(2, 11, 2)); ax.set_title("Permutation mismatch")
-    ax.legend(ncol=3, loc="upper center", columnspacing=0.6, handlelength=1.0, fontsize=6.5, handletextpad=0.3)
+    handles, labels = ax.get_legend_handles_labels()          # K entries first, dotted entry last
+    order = sorted(range(len(labels)), key=lambda j: labels[j].startswith("opposite"))
+    ax.legend([handles[j] for j in order], [labels[j] for j in order], ncol=2, loc="upper left",
+              columnspacing=0.8, handlelength=1.2, fontsize=6.5, handletextpad=0.4)
     ax = axs[1]
     slope, icpt = np.polyfit(b.shared, b.hamming_similarity, 1)
     r2 = 1 - np.sum((b.hamming_similarity - slope * b.shared - icpt) ** 2) / np.sum(
@@ -71,6 +75,7 @@ def fig3():
 
 
 def fig4():
+    """Fig. 4: activation fraction of single binding neurons (coarse coding)."""
     a = pd.read_csv(f"{R}/fig4_activation_fraction.csv")
     s = pd.read_csv(f"{R}/fig4_summary.csv"); s = s[s.N_H == 500].sort_values("n_states")
     m = pd.read_csv(f"{R}/fig4c_activation_matrix.csv").values
@@ -94,6 +99,7 @@ def fig4():
 
 
 def fig5(threshold="NH_0995"):
+    """Fig. 5: attractor capacity. N_H* = smallest N_H whose fixed-point fraction reaches the threshold."""
     f = pd.read_csv(f"{R}/fig5_fixed_point_fraction.csv")
     c = pd.read_csv(f"{R}/fig5_critical_NH.csv")
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.4))
@@ -119,6 +125,7 @@ def fig5(threshold="NH_0995"):
 
 
 def fig6(D=5):
+    """Fig. 6: why a cue helps. Panels a and b are drawn for one D (the paper matches D = 5)."""
     a = pd.read_csv(f"{R}/fig6a_uncertain_fraction.csv"); a = a[a.D == D]
     b = pd.read_csv(f"{R}/fig6b_signal_quality.csv"); b = b[b.D == D]
     c = pd.read_csv(f"{R}/fig6c_cue_quality.csv")
@@ -141,6 +148,7 @@ def fig6(D=5):
 
 
 def fig7():
+    """Fig. 7: unbinding from a superposition of S = 2 objects."""
     g = pd.read_csv(f"{R}/unbinding_grid.csv"); d = pd.read_csv(f"{R}/unbinding_D.csv")
     one = cue(g, S=2, n_cue=1).sort_values("K")
     fig, axs = plt.subplots(2, 2, figsize=(7.2, 5.0))
@@ -170,6 +178,7 @@ def fig7():
 
 
 def heatmap(col, name, label):
+    """Figs. 8 and 10: accuracy for every (S, |C|) at K = 3, 5, 8; first column is chance."""
     g = pd.read_csv(f"{R}/unbinding_grid.csv")
     fig, axs = plt.subplots(1, 4, figsize=(7.2, 2.6), gridspec_kw=dict(width_ratios=[4, 6, 9, 0.25]))
     for ax, K in zip(axs, (3, 5, 8)):
@@ -197,6 +206,7 @@ def heatmap(col, name, label):
 
 
 def fig9():
+    """Fig. 9: exact match against S, K, D and the number of cues."""
     g = pd.read_csv(f"{R}/unbinding_grid.csv"); d = pd.read_csv(f"{R}/unbinding_D.csv")
     fig, axs = plt.subplots(1, 4, figsize=(7.2, 2.2))
     cm = plt.cm.viridis(np.linspace(0, 0.95, 7))
@@ -222,6 +232,7 @@ def fig9():
 
 
 def fig11():
+    """Fig. 11: unbinding when the stored objects share most of their features."""
     s = pd.read_csv(f"{R}/unbinding_shared.csv")
     fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.7))
     for ax, nd in zip(axs, (2, 3)):

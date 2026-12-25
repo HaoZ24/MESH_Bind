@@ -24,31 +24,39 @@ from common import RESULTS, mm
 
 
 def p_theory(K, a, b):
+    """Probability that one neuron differs between the two superpositions (Proposition 3.1)."""
     g = lambda t: np.arccos(1 - t / K)
     return 2 / np.pi * (g(a) + g(b) - g(a + b))
 
 
 def draw_objects(K, shared, kept, D):
-    perm = np.random.permutation(K)
+    """Two objects (v, v2) and the pair (t, t2) obtained by exchanging some of their features.
+
+    Of the K variables, `shared` have the same value in both objects, `kept` differ and stay
+    in place, and the remaining ones differ and are exchanged between the two objects.
+    """
+    perm = np.random.permutation(K)                  # random roles for the variables
     exch, diff = perm[shared + kept:], perm[shared:]
     v = np.random.randint(D, size=K)
     v2 = v.copy()
-    v2[diff] = (v[diff] + np.random.randint(1, D, size=len(diff))) % D
+    v2[diff] = (v[diff] + np.random.randint(1, D, size=len(diff))) % D     # a different value
     t, t2 = v.copy(), v2.copy()
     t[exch], t2[exch] = v2[exch], v[exch]
     return v, v2, t, t2
 
 
 def mismatch(W_HL, D, objs):
+    """Number of neurons on which the two superpositions differ, and the largest difference."""
     v, v2, t, t2 = objs
     s1, _ = mm.superpose([list(v), list(v2)], W_HL, D)
     s2, _ = mm.superpose([list(t), list(t2)], W_HL, D)
     return int(np.sum(s1 != s2)), int(np.abs(s1 - s2).max())
 
 
-if __name__ == "__main__":
+def main():
     R = int(sys.argv[1]) if len(sys.argv) > 1 else 150
     np.random.seed(20261219)
+    # every split of K = 2..10 variables into (shared, kept >= 1, exchanged >= 1)
     combos = [(K, c, a, K - c - a) for K in range(2, 11) for c in range(0, K - 1) for a in range(1, K - c)]
     rows, largest = [], 0
     for (K, c, a, b) in combos:
@@ -73,3 +81,7 @@ if __name__ == "__main__":
           f"|z| > 2 in {100 * np.mean(df.z.abs() > 2):.1f}%, largest {df.z.abs().max():.2f}")
     print(f"variance ratio simulated / binomial: mean {df.var_ratio.mean():.3f}, sd {df.var_ratio.std():.3f}")
     print(f"largest |difference| on one neuron: {largest}")
+
+
+if __name__ == "__main__":
+    main()

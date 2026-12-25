@@ -30,17 +30,20 @@ MAX_STATES = 20000
 
 
 def fixed_point_fraction(D, K, N_H, cfg):
+    """Fraction of the configurations in cfg (n, K) that one random network returns unchanged."""
     W_HL, W_LH = mm.build_network(D, K, N_H)
     ok = np.ones(len(cfg), bool)
-    for start in range(0, len(cfg), 5000):
+    for start in range(0, len(cfg), 5000):                                  # in blocks, to bound memory
         c = cfg[start:start + 5000]
+        # bind all configurations of the block at once: column c[:, k] of W_HL[k] is W_HL[k] v_k
         h = np.sign(sum(W_HL[k][:, c[:, k]] for k in range(K))).T          # (n, N_H)
-        for k in range(K):
+        for k in range(K):                                                  # read every variable back
             ok[start:start + 5000] &= (h @ W_LH[k].T).argmax(1) == c[:, k]
     return ok.mean()
 
 
 def run(job):
+    """Fixed-point fraction against N_H for one (D, K), averaged over n_nets random networks."""
     D, K, n_nets = job
     np.random.seed(seed_for("fig5", D, K))
     if D ** K <= MAX_STATES:
@@ -71,8 +74,9 @@ def critical_table(df):
     return pd.DataFrame(crit)
 
 
-if __name__ == "__main__":
+def main():
     n_nets = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+    # Fig. 5a-c: D in {4,5,8,10} x K in {2..5};  Fig. 5d: D = 4..20 for K = 2, 3
     pairs = {(D, K) for D in (4, 5, 8, 10) for K in (2, 3, 4, 5)}
     pairs |= {(D, K) for D in (4, 5, 6, 8, 10, 12, 15, 18, 20) for K in (2, 3)}
     with Pool(2) as pool:
@@ -83,3 +87,7 @@ if __name__ == "__main__":
     crit = critical_table(df)
     crit.to_csv(f"{RESULTS}/fig5_critical_NH.csv", index=False)
     print(crit.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

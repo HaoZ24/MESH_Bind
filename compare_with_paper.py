@@ -20,10 +20,12 @@ rows = []
 
 
 def add(fig, what, paper, new, se=np.nan, source="READ"):
+    """Record one compared number. source: TEXT (printed in the paper), READ (read off a plot), FORMULA."""
     rows.append(dict(figure=fig, quantity=what, paper=paper, rerun=new, se=se, diff=new - paper, source=source))
 
 
 def cue_row(g, K, S, c, method="cue"):
+    """Row of the unbinding grid for (K, S, |C| = c); the no-cue baseline uses direct read-out."""
     m = method if c > 0 else "direct"
     return g[(g.K == K) & (g.S == S) & (g.n_cue == c) & (g.method == m)].iloc[0]
 
@@ -81,7 +83,8 @@ for (D, K), v in P.FIG5_NH_STAR.items():
 
 # Fig. 3
 a = pd.read_csv(f"{R}/fig3a_permutation_mismatch.csv")
-for col in ("mismatch_random_ties", "mismatch_sign"):
+# mismatch = zeros kept as a third value; mismatch_random_ties = the measure behind the paper's curve
+for col in ("mismatch", "mismatch_random_ties"):
     for K, d in P.FIG3A_MISMATCH.items():
         for S, v in d.items():
             r = a[(a.K == K) & (a.S == S)].iloc[0]
