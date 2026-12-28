@@ -115,6 +115,29 @@ Exact-match accuracy for every number of objects and cues (Fig. 8):
 
 ![Exact match](figures/fig8_exact_match.png)
 
+## Comparison with VSA and TPR models
+
+Not part of the paper. Two scripts test other binding architectures on the same unbinding
+task, with a memory of the same size (2000 real numbers) and without added noise:
+
+- `experiments/exp_vsa_baselines.py`: product encoding in MAP, HRR and FHRR, decoded by a
+  resonator network or by exhaustive search, on the full (K, S, cues) grid at D = 20.
+  Figure: `figures/vsa_comparison.png`.
+- `experiments/exp_vsa_scaling.py`: one cue, along S (up to 64), K (all variables differ,
+  or only 2 or 3 of them), and D (up to 200). Figure: `figures/vsa_scaling.png`.
+
+| Model | Memory (real numbers) | Fixed weights or codebook entries | Decoding |
+|---|---|---|---|
+| MESH | 2000 | `K D N` random projections (+ the Hebbian read-out derived from them) | attractor iterations, `D` comparisons per variable |
+| MAP product + resonator | 2000 | `K D N` | resonator iterations, `D` comparisons per variable |
+| HRR / MAP object role | 2000 | `(K D + K + S) N` | `S` comparisons, then `D` per variable |
+| TPR slots | `S K d_f` <= 2000 | one-hot roles, `K D d_f` filler entries | `S` comparisons, then `D` per variable |
+| TPR equal split | 1872 (12 x 12 x 13) | `12 S + 12 K + 13 K D` | `S` comparisons, then `D` per variable |
+| MAP feature role only | 2000 | `(K D + K) N` | `D` comparisons per variable |
+
+`N` = 2000. The encodings, the retrieval procedures and the rule for splitting the TPR
+dimensions are choices made for this comparison (see the docstrings of the two scripts).
+
 ## How the numbers are estimated
 
 One **model** is one fixed pair of weights `(W_HL, W_LH)`. Every experiment draws several

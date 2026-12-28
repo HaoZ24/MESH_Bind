@@ -557,6 +557,70 @@ def fig_vsa():
     plt.close(fig)
 
 
+def fig_vsa_scaling():
+    """Supplementary comparison along S, K and D: MESH against VSA and TPR models of the same size.
+
+    Reads results/vsa_scaling.csv (experiments/exp_vsa_scaling.py). One cue everywhere.
+    Top row: exact match over all targets; the dotted line is the ceiling set by ambiguous
+    cues (another stored object carries the same cue value, so the target cannot be told apart).
+    Bottom row: the same, restricted to targets with an unambiguous cue.
+    """
+    from math import comb
+    v = pd.read_csv(f"{R}/vsa_scaling.csv")
+    # method -> (label, colour, marker, line style); drawn in this order
+    styles = {
+        "MAP feature role only": ("feature roles only (MAP)", GREY, "v", "--"),
+        "TPR equal split": ("TPR, equal split", OCHRE, "P", "-"),
+        "TPR slots": ("TPR, slots", PURPLE, "X", "-"),
+        "MAP object role": ("object role (MAP)", TEAL, "^", "-"),
+        "HRR object role": ("object role (HRR)", BRICK, "D", "-"),
+        "MAP product + resonator": ("product + resonator (MAP)", AMBER, "s", "-"),
+        "MESH": ("MESH (this paper)", BLUE, "o", "-"),
+    }
+    # panels: (title, row filter, x column, x label, log x axis)
+    panels = [
+        ("$K$ = 5, $D$ = 20", (v.direction == "S") & (v.K == 5), "S", "$S$ (superposed objects)", True),
+        ("all $K$ differ, $S$ = 4", (v.direction == "K_all") & (v.S == 4), "K", "$K$ (variables)", False),
+        ("2 of $K$ differ, $S$ = 4", (v.direction == "K_shared") & (v.n_diff == 2) & (v.S == 4), "K",
+         "$K$ (variables)", False),
+        ("$K$ = 3, $S$ = 16", (v.direction == "D") & (v.S == 16), "D", "$D$ (values per variable)", True),
+    ]
+
+    def ceiling(S, D):
+        """Best possible exact match with one cue: E[1 / (1 + J)], J = number of other objects sharing the cue value."""
+        return sum(comb(S - 1, j) * (1 / D) ** j * (1 - 1 / D) ** (S - 1 - j) / (j + 1) for j in range(S))
+
+    fig, axs = plt.subplots(2, 4, figsize=(7.2, 4.6), sharey=True)
+    for col, (title, rows, x, xlabel, logx) in enumerate(panels):
+        for row, (value, error) in enumerate((("exact", "exact_se"), ("exact_unambiguous", "exact_unambiguous_se"))):
+            ax = axs[row, col]
+            for method, (label, colour, marker, ls) in styles.items():
+                h = v[rows & (v.method == method)].sort_values(x)
+                ax.errorbar(h[x], h[value], h[error], marker=marker, ms=3.5, lw=1.2, color=colour, ls=ls, label=label)
+            if row == 0:                                        # ceiling from ambiguous cues, all-target score only
+                h = v[rows & (v.method == "TPR slots")].sort_values(x)
+                ax.plot(h[x], [ceiling(S, D) for S, D in zip(h.S, h.D)], ":", color="#3A424E", lw=1,
+                        label="ceiling (ambiguous cues)")
+                ax.set_title(title)
+            else:
+                ax.set_xlabel(xlabel)
+            if logx:
+                ax.set_xscale("log")
+            ticks = sorted(v[rows][x].unique())
+            ax.set_xticks(ticks if not logx else [t for t in ticks if t in (2, 4, 8, 16, 32, 64, 5, 20, 50, 200)])
+            ax.set_xticklabels(ax.get_xticks())
+            ax.minorticks_off()
+            ax.set_ylim(-0.03, 1.05)
+    axs[0, 0].set_ylabel("exact match\n(all targets)")
+    axs[1, 0].set_ylabel("exact match\n(unambiguous cue)")
+    handles, labels = axs[0, 0].get_legend_handles_labels()
+    fig.legend(handles[::-1], labels[::-1], loc="upper center", ncol=4, columnspacing=1.2, bbox_to_anchor=(0.5, 1.0))
+    letters(axs[0])
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=0.8, h_pad=1.0)
+    fig.savefig(f"{F}/vsa_scaling.png")
+    plt.close(fig)
+
+
 def main():
     """Draw every figure."""
     fig3()
@@ -570,6 +634,8 @@ def main():
     fig11()
     if os.path.exists(f"{R}/vsa_baselines.csv"):
         fig_vsa()
+    if os.path.exists(f"{R}/vsa_scaling.csv"):
+        fig_vsa_scaling()
     print("figures written to figures/")
 
 
