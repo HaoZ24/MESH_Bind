@@ -512,6 +512,51 @@ def fig11():
     finish(fig, axs, "fig11_shared_features")
 
 
+def fig_vsa():
+    """Supplementary comparison: MESH against vector-symbolic baselines on the same unbinding task.
+
+    Reads results/vsa_baselines.csv (experiments/exp_vsa_baselines.py) and the MESH grid.
+    All methods use 2000 dimensions, D = 20, the same cue convention and the same score.
+    """
+    v = pd.read_csv(f"{R}/vsa_baselines.csv")
+    g = pd.read_csv(f"{R}/unbinding_grid.csv")
+    mesh = cue(g).assign(method="MESH")
+    data = pd.concat([mesh[["method", "K", "S", "n_cue", "exact", "exact_se"]],
+                      v[["method", "K", "S", "n_cue", "exact", "exact_se"]]])
+    # method -> (label, colour, marker, line style); drawn in this order
+    styles = {
+        "MAP role-filler": ("role-filler sum (MAP)", GREY, "v", "--"),
+        "HRR exhaustive": ("HRR, exhaustive clean-up", BRICK, "D", "-"),
+        "MAP exhaustive": ("MAP, exhaustive clean-up", TEAL, "^", "-"),
+        "MAP resonator": ("MAP, resonator network", AMBER, "s", "-"),
+        "MESH": ("MESH (this paper)", BLUE, "o", "-"),
+    }
+    # panels: (title, row filter, x column, x label)
+    panels = [
+        ("One cue, $S$ = 2", (data.S == 2) & (data.n_cue == 1), "K", "$K$ (variables)"),
+        ("One cue, $K$ = 3", (data.K == 3) & (data.n_cue == 1), "S", "$S$ (superposed objects)"),
+        ("$K$ = 8, $S$ = 2", (data.K == 8) & (data.S == 2), "n_cue", "number of cues $|C|$"),
+        ("$K$ = 8, $S$ = 4", (data.K == 8) & (data.S == 4), "n_cue", "number of cues $|C|$"),
+    ]
+    fig, axs = plt.subplots(1, 4, figsize=(7.2, 2.9))
+    for ax, (title, rows, x, xlabel) in zip(axs, panels):
+        for method, (label, colour, marker, ls) in styles.items():
+            h = data[rows & (data.method == method)].sort_values(x)
+            ax.errorbar(h[x], h.exact, h.exact_se, marker=marker, ms=4, color=colour, ls=ls, label=label)
+        ax.set_xlabel(xlabel)
+        ax.set_title(title)
+        ax.set_ylim(-0.03, 1.05)
+        ax.set_xticks(sorted(data[rows][x].unique()))
+    axs[0].set_ylabel("exact match")
+    # one legend for all panels, above them
+    handles, labels = axs[0].get_legend_handles_labels()
+    fig.legend(handles[::-1], labels[::-1], loc="upper center", ncol=5, columnspacing=1.2, bbox_to_anchor=(0.5, 1.0))
+    letters(axs)
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=1.0)
+    fig.savefig(f"{F}/vsa_comparison.png")
+    plt.close(fig)
+
+
 def main():
     """Draw every figure."""
     fig3()
@@ -523,6 +568,8 @@ def main():
     fig9()
     heatmap("per_variable", "fig10_per_variable", "per-variable accuracy")
     fig11()
+    if os.path.exists(f"{R}/vsa_baselines.csv"):
+        fig_vsa()
     print("figures written to figures/")
 
 
