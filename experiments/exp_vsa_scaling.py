@@ -25,10 +25,10 @@ Retrieval with an object-level role (HRR, MAP, both TPR variants)
 
 Scaling directions (one cue everywhere)
     S        S = 2..64 at K = 3, 5, 8, D = 20                       (MESH up to S = 16)
-    K_all    K = 2..8, all K variables differ, S = 2, 4, D = 20
-    K_shared K = 3..8, only n_diff = 2 or 3 variables differ, the rest are common to all
-             objects (as in Fig. 11), S = 2, 4, D = 20
-    D        D = 5..200 at K = 3, S = 2, 4, 8, 16, 32
+    K_all    K = 2..8, all K variables differ, S = 2, 3, 4, D = 20
+    K_shared K = 3..64, only n_diff = 2 or 3 variables differ, the rest are common to all
+             objects (as in Fig. 11), S = 2, 3, 4, D = 20
+    D        D = 5..1000 at K = 3 (S = 2..32) and at K = 5 (S = 2)
 
 Design: n_models independent draws of every model's weights or codebooks; each is tested on
 the same n_sets object sets; at most MAX_TARGETS stored objects per set serve as target.
@@ -57,6 +57,7 @@ N = 2000                    # size of every memory (real numbers); also MESH's N
 MAX_TARGETS = 8             # stored objects used as target, per object set
 MESH_MAX_S = 16             # MESH is not run beyond this many objects
 N_RESONATOR_SETS = 10       # object sets per model for the (slow) resonator
+MAX_RESONATOR_UNKNOWN = 7   # the resonator is not run with more unknown variables (it already fails at 5)
 TPR_EQUAL = (12, 12, 13)    # (d_o, d_r, d_f) of the equal-split tensor: 1872 numbers
 PARTS = os.path.join(RESULTS, ".vsa_scaling_parts")     # one file per finished condition (resumable)
 TIE = 1e-9                  # size of the random jitter that breaks exact ties in a clean-up
@@ -200,6 +201,8 @@ def run_product_resonator(sets, D):
     """MAP product encoding (object = product of its K feature vectors), resonator decoding."""
     sets = sets[:N_RESONATOR_SETS]
     n_sets, S, K = sets.shape
+    if K - 1 > MAX_RESONATOR_UNKNOWN:                   # far beyond what the resonator can factorise
+        return np.nan, np.nan
     F = np.sign(np.random.randn(K, D, N)).astype(np.float32)
     T = min(S, MAX_TARGETS)
     Q = []
@@ -234,9 +237,13 @@ def run_feature_role_only(sets, D):
 def conditions():
     """All conditions as tuples (direction, K, S, D, n_diff)."""
     out = [("S", K, S, 20, None) for K in (3, 5, 8) for S in (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64)]
-    out += [("K_all", K, S, 20, None) for K in range(2, 9) for S in (2, 4)]
-    out += [("K_shared", K, S, 20, n_diff) for n_diff in (2, 3) for K in range(n_diff + 1, 9) for S in (2, 4)]
-    out += [("D", 3, S, D, None) for D in (5, 10, 20, 50, 100, 200) for S in (2, 4, 8, 16, 32)]
+    out += [("K_all", K, S, 20, None) for K in range(2, 9) for S in (2, 3, 4)]
+    # total number of variables up to 64 while only n_diff of them differ between objects
+    out += [("K_shared", K, S, 20, n_diff) for n_diff in (2, 3) for S in (2, 3, 4)
+            for K in list(range(n_diff + 1, 9)) + [12, 16, 24, 32, 48, 64]]
+    d_values = (5, 10, 20, 50, 100, 200, 500, 1000)
+    out += [("D", 3, S, D, None) for D in d_values for S in (2, 3, 4, 8, 16, 32)]
+    out += [("D", 5, 2, D, None) for D in d_values]
     return out
 
 

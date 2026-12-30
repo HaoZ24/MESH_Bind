@@ -124,7 +124,8 @@ task, with a memory of the same size (2000 real numbers) and without added noise
   resonator network or by exhaustive search, on the full (K, S, cues) grid at D = 20.
   Figure: `figures/vsa_comparison.png`.
 - `experiments/exp_vsa_scaling.py`: one cue, along S (up to 64), K (all variables differ,
-  or only 2 or 3 of them), and D (up to 200). Figure: `figures/vsa_scaling.png`.
+  or only 2 or 3 of a total of up to 64 differ), and D (up to 1000). Figure:
+  `figures/vsa_scaling.png`, which shows the K and D directions at S = 2 and 3, where MESH works.
 
 | Model | Memory (real numbers) | Fixed weights or codebook entries | Decoding |
 |---|---|---|---|
