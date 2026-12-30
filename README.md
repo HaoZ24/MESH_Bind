@@ -123,6 +123,9 @@ task, with a memory of the same size (2000 real numbers) and without added noise
 - `experiments/exp_vsa_baselines.py`: product encoding in MAP, HRR and FHRR, decoded by a
   resonator network or by exhaustive search, on the full (K, S, cues) grid at D = 20.
   Figure: `figures/vsa_comparison.png`.
+- `experiments/exp_vsa_size.py`: the memory size is varied instead (64 to 8192) and the smallest
+  size reaching 0.9 exact match is reported against the total K (2 variables differ, S = 2, 3).
+  Figure: `figures/vsa_size.png`.
 - `experiments/exp_vsa_scaling.py`: one cue, along S (up to 64), K (all variables differ,
   or only 2 or 3 of a total of up to 64 differ), and D (up to 1000). Figure:
   `figures/vsa_scaling.png`, which shows the K and D directions at S = 2 and 3, where MESH works.

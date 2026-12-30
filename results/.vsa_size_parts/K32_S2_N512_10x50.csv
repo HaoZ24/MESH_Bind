@@ -1,0 +1,41 @@
+method,K,S,N,model,exact
+MESH,32,2,512,0,0.0
+HRR object role,32,2,512,0,0.0
+MAP object role,32,2,512,0,0.0
+TPR,32,2,512,0,1.0
+MESH,32,2,512,1,0.0
+HRR object role,32,2,512,1,0.0
+MAP object role,32,2,512,1,0.0
+TPR,32,2,512,1,1.0
+MESH,32,2,512,2,0.0
+HRR object role,32,2,512,2,0.0
+MAP object role,32,2,512,2,0.0
+TPR,32,2,512,2,1.0
+MESH,32,2,512,3,0.0
+HRR object role,32,2,512,3,0.0
+MAP object role,32,2,512,3,0.01020408163265306
+TPR,32,2,512,3,1.0
+MESH,32,2,512,4,0.0
+HRR object role,32,2,512,4,0.0
+MAP object role,32,2,512,4,0.0
+TPR,32,2,512,4,1.0
+MESH,32,2,512,5,0.0
+HRR object role,32,2,512,5,0.0
+MAP object role,32,2,512,5,0.0
+TPR,32,2,512,5,1.0
+MESH,32,2,512,6,0.0
+HRR object role,32,2,512,6,0.0
+MAP object role,32,2,512,6,0.0
+TPR,32,2,512,6,1.0
+MESH,32,2,512,7,0.0
+HRR object role,32,2,512,7,0.0
+MAP object role,32,2,512,7,0.0
+TPR,32,2,512,7,1.0
+MESH,32,2,512,8,0.0
+HRR object role,32,2,512,8,0.0
+MAP object role,32,2,512,8,0.010416666666666666
+TPR,32,2,512,8,1.0
+MESH,32,2,512,9,0.0
+HRR object role,32,2,512,9,0.0
+MAP object role,32,2,512,9,0.0
+TPR,32,2,512,9,1.0

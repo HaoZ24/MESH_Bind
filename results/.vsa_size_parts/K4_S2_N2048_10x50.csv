@@ -1,0 +1,41 @@
+method,K,S,N,model,exact
+MESH,4,2,2048,0,1.0
+HRR object role,4,2,2048,0,1.0
+MAP object role,4,2,2048,0,1.0
+TPR,4,2,2048,0,1.0
+MESH,4,2,2048,1,1.0
+HRR object role,4,2,2048,1,1.0
+MAP object role,4,2,2048,1,1.0
+TPR,4,2,2048,1,1.0
+MESH,4,2,2048,2,1.0
+HRR object role,4,2,2048,2,1.0
+MAP object role,4,2,2048,2,1.0
+TPR,4,2,2048,2,1.0
+MESH,4,2,2048,3,1.0
+HRR object role,4,2,2048,3,1.0
+MAP object role,4,2,2048,3,1.0
+TPR,4,2,2048,3,1.0
+MESH,4,2,2048,4,1.0
+HRR object role,4,2,2048,4,1.0
+MAP object role,4,2,2048,4,1.0
+TPR,4,2,2048,4,1.0
+MESH,4,2,2048,5,1.0
+HRR object role,4,2,2048,5,1.0
+MAP object role,4,2,2048,5,1.0
+TPR,4,2,2048,5,1.0
+MESH,4,2,2048,6,1.0
+HRR object role,4,2,2048,6,1.0
+MAP object role,4,2,2048,6,1.0
+TPR,4,2,2048,6,1.0
+MESH,4,2,2048,7,1.0
+HRR object role,4,2,2048,7,1.0
+MAP object role,4,2,2048,7,1.0
+TPR,4,2,2048,7,1.0
+MESH,4,2,2048,8,1.0
+HRR object role,4,2,2048,8,1.0
+MAP object role,4,2,2048,8,1.0
+TPR,4,2,2048,8,1.0
+MESH,4,2,2048,9,1.0
+HRR object role,4,2,2048,9,1.0
+MAP object role,4,2,2048,9,1.0
+TPR,4,2,2048,9,1.0

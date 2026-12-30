@@ -622,6 +622,52 @@ def fig_vsa_scaling():
     plt.close(fig)
 
 
+def fig_vsa_size():
+    """Required memory size N* against the total number of variables K.
+
+    Reads results/vsa_size.csv (experiments/exp_vsa_size.py): 2 of the K variables differ
+    between the S objects, D = 20, one cue. N* is the smallest size at which exact match on
+    unambiguous targets reaches 0.9 (mean and SE across models). Top row: N* on log-log
+    axes with a grey line of slope 1 (N* proportional to K). Bottom row: N* / K, which is
+    flat when the growth is linear. TPR points at the smallest size tested (64) are left
+    out: there N* is only known to be at most 64.
+    """
+    v = pd.read_csv(f"{R}/vsa_size.csv")
+    styles = {
+        "TPR": ("TPR", OCHRE, "P"),
+        "MAP object role": ("object role (MAP)", TEAL, "^"),
+        "HRR object role": ("object role (HRR)", BRICK, "D"),
+        "MESH": ("MESH (this paper)", BLUE, "o"),
+    }
+    fig, axs = plt.subplots(2, 2, figsize=(4.6, 4.6), sharex=True)
+    for col, S in enumerate((2, 3)):
+        top, bottom = axs[0, col], axs[1, col]
+        for method, (label, colour, marker) in styles.items():
+            h = v[(v.method == method) & (v.S == S) & (v.N90 > 64)].sort_values("K")
+            top.errorbar(h.K, h.N90, h.N90_se, marker=marker, ms=3.5, lw=1.2, color=colour, label=label)
+            bottom.errorbar(h.K, h.N90 / h.K, h.N90_se / h.K, marker=marker, ms=3.5, lw=1.2, color=colour)
+        k = np.array([4, 32])
+        top.plot(k, 40 * k, color=GREY, ls="--", lw=1, zorder=0)        # reference: slope 1
+        top.set_xscale("log")
+        top.set_yscale("log")
+        top.set_title(f"$S$ = {S}")
+        top.set_ylim(60, 9000)
+        bottom.set_ylim(0, 230)
+        bottom.set_xticks([4, 8, 16, 32])
+        bottom.set_xticklabels([4, 8, 16, 32])
+        bottom.minorticks_off()
+        bottom.set_xlabel("total $K$ (variables)")
+    axs[0, 0].set_ylabel("required size $N^*$")
+    axs[1, 0].set_ylabel("$N^*$ / $K$")
+    axs[0, 0].text(15, 330, "slope 1", color=GREY, fontsize=7)
+    handles, labels = axs[0, 0].get_legend_handles_labels()
+    fig.legend(handles[::-1], labels[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0))
+    letters(axs[0])
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.savefig(f"{F}/vsa_size.png")
+    plt.close(fig)
+
+
 def main():
     """Draw every figure."""
     fig3()
@@ -637,6 +683,7 @@ def main():
         fig_vsa()
     if os.path.exists(f"{R}/vsa_scaling.csv"):
         fig_vsa_scaling()
+        fig_vsa_size()
     print("figures written to figures/")
 
 
